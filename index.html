@@ -55,7 +55,7 @@ button:hover:not(:disabled){background:var(--accent);color:var(--bg)} button:dis
 <div class="wrap" id="top">
   <nav class="nav" aria-label="Sections">
     <a class="brand" href="#top"><span class="mono">MH</span><span>Muhammad Hamza Arfat</span></a>
-    <div class="links"><a href="#pipeline">Pipeline demo</a><a href="#experience">Experience</a><a href="#projects">Projects</a><a href="#skills">Skills</a><a href="#education">Education</a><a href="#contact">Contact</a></div>
+    <div class="links"><a href="#pipeline">Pipeline demo</a><a href="#experience">Experience</a><a href="#projects">Projects</a><a href="#skills">Skills</a><a href="#education">Education</a><a href="#contact">Contact</a><a class="cvlink" href="https://gituser7477.github.io/Muhammad_Hamza_Arfat_CV.pdf" download target="_blank" rel="noopener">CV ↓</a></div>
   </nav>
   <header class="hero">
     <div>
@@ -70,7 +70,7 @@ button:hover:not(:disabled){background:var(--accent);color:var(--bg)} button:dis
         <div><span class="k">stack      </span> <span class="v">Python · R · SQL · D3.js · AWS · Docker</span></div>
         <div><span class="k">location   </span> <span class="v">Islamabad, Pakistan</span></div>
       </div>
-      <div class="ctas"><a class="primary" href="#pipeline">Try the cleaning demo</a><a href="#contact">Get in touch</a></div>
+      <div class="ctas"><a class="primary" href="https://gituser7477.github.io/Muhammad_Hamza_Arfat_CV.pdf" download target="_blank" rel="noopener">Download CV ↓</a><a href="#pipeline">Try the cleaning demo</a><a href="#contact">Get in touch</a></div>
     </div>
     <figure class="plot" style="margin:0">
       <div class="head"><span>KMeans(k=3).fit(X)</span><span><button id="kmRun" type="button">Run k-means</button> <button id="kmNew" type="button">New data</button></span></div>
@@ -280,6 +280,7 @@ footer{padding:28px 0 48px;font:12px var(--f-mono);color:var(--muted);border-top
     <div class="contacts">
       <div class="ct"><span class="k">Email</span><div class="row"><a class="v" href="mailto:hamzaarafat2004@gmail.com">hamzaarafat2004@gmail.com</a><button type="button" data-copy="hamzaarafat2004@gmail.com">Copy</button></div></div>
       <div class="ct"><span class="k">Phone</span><div class="row"><a class="v" href="tel:+923715355535">+92 371 5355535</a><button type="button" data-copy="+923715355535">Copy</button></div></div>
+      <div class="ct"><span class="k">CV</span><div class="row"><a class="v" href="https://gituser7477.github.io/Muhammad_Hamza_Arfat_CV.pdf" download target="_blank" rel="noopener">Download PDF ↓</a></div></div>
       <div class="ct"><span class="k">LinkedIn</span><div class="row"><a class="v" href="https://www.linkedin.com/in/muhammad-hamza-arfat-a694b0297" target="_blank" rel="noopener">muhammad-hamza-arfat</a></div></div>
     </div>
   </div>
@@ -335,6 +336,9 @@ body{background-image:radial-gradient(900px 520px at 8% -8%,var(--glow1),transpa
 .foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .foot b{color:var(--ink);font-weight:500}
 .fl{display:flex;gap:18px}
+.nav .links a.cvlink{color:var(--accent);border:1px solid var(--accent);padding:2px 10px;border-radius:999px}
+.nav .links a.cvlink::after{display:none}
+.nav .links a.cvlink:hover{background:var(--accent);color:var(--bg)}
 .fl a{color:var(--muted);text-decoration:none}.fl a:hover{color:var(--accent)}
 </style>
 <footer><div class="wrap foot"><span><b>Muhammad Hamza Arfat</b> · Data Science · Islamabad, Pakistan</span><span class="fl"><a href="mailto:hamzaarafat2004@gmail.com">Email</a><a href="https://www.linkedin.com/in/muhammad-hamza-arfat-a694b0297" target="_blank" rel="noopener">LinkedIn</a><a href="#top">Back to top ↑</a></span></div></footer>

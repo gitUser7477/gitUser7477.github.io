@@ -55,7 +55,7 @@ button:hover:not(:disabled){background:var(--accent);color:var(--bg)} button:dis
 <div class="wrap" id="top">
   <nav class="nav" aria-label="Sections">
     <a class="brand" href="#top"><span class="mono">MH</span><span>Muhammad Hamza Arfat</span></a>
-    <div class="links"><a href="#pipeline">Pipeline demo</a><a href="#experience">Experience</a><a href="#projects">Projects</a><a href="#skills">Skills</a><a href="#education">Education</a><a href="#contact">Contact</a><a class="cvlink" href="https://gituser7477.github.io/Muhammad_Hamza_Arfat_CV.pdf" download target="_blank" rel="noopener">CV ↓</a></div>
+    <div class="links"><a href="#pipeline">Pipeline demo</a><a href="#experience">Experience</a><a href="#projects">Projects</a><a href="#skills">Skills</a><a href="#education">Education</a><a href="#contact">Contact</a><a class="cvlink" href="https://gituser7477.github.io/Muhammad_Hamza_Arfat_CV.pdf" target="_blank" rel="noopener" data-cv>CV ↓</a></div>
   </nav>
   <header class="hero">
     <div>
@@ -70,7 +70,7 @@ button:hover:not(:disabled){background:var(--accent);color:var(--bg)} button:dis
         <div><span class="k">stack      </span> <span class="v">Python · R · SQL · D3.js · AWS · Docker</span></div>
         <div><span class="k">location   </span> <span class="v">Islamabad, Pakistan</span></div>
       </div>
-      <div class="ctas"><a class="primary" href="https://gituser7477.github.io/Muhammad_Hamza_Arfat_CV.pdf" download target="_blank" rel="noopener">Download CV ↓</a><a href="#pipeline">Try the cleaning demo</a><a href="#contact">Get in touch</a></div>
+      <div class="ctas"><a class="primary" href="https://gituser7477.github.io/Muhammad_Hamza_Arfat_CV.pdf" target="_blank" rel="noopener" data-cv>Download CV ↓</a><a href="#pipeline">Try the cleaning demo</a><a href="#contact">Get in touch</a></div>
     </div>
     <figure class="plot" style="margin:0">
       <div class="head"><span>KMeans(k=3).fit(X)</span><span><button id="kmRun" type="button">Run k-means</button> <button id="kmNew" type="button">New data</button></span></div>
@@ -280,7 +280,7 @@ footer{padding:28px 0 48px;font:12px var(--f-mono);color:var(--muted);border-top
     <div class="contacts">
       <div class="ct"><span class="k">Email</span><div class="row"><a class="v" href="mailto:hamzaarafat2004@gmail.com">hamzaarafat2004@gmail.com</a><button type="button" data-copy="hamzaarafat2004@gmail.com">Copy</button></div></div>
       <div class="ct"><span class="k">Phone</span><div class="row"><a class="v" href="tel:+923715355535">+92 371 5355535</a><button type="button" data-copy="+923715355535">Copy</button></div></div>
-      <div class="ct"><span class="k">CV</span><div class="row"><a class="v" href="https://gituser7477.github.io/Muhammad_Hamza_Arfat_CV.pdf" download target="_blank" rel="noopener">Download PDF ↓</a></div></div>
+      <div class="ct"><span class="k">CV</span><div class="row"><a class="v" href="https://gituser7477.github.io/Muhammad_Hamza_Arfat_CV.pdf" target="_blank" rel="noopener" data-cv>Download PDF ↓</a></div></div>
       <div class="ct"><span class="k">LinkedIn</span><div class="row"><a class="v" href="https://www.linkedin.com/in/muhammad-hamza-arfat-a694b0297" target="_blank" rel="noopener">muhammad-hamza-arfat</a></div></div>
     </div>
   </div>
@@ -440,6 +440,9 @@ document.querySelectorAll('.filter button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.filter button').forEach(x=>x.setAttribute('aria-pressed',x===b));
   document.querySelectorAll('#sk tbody tr').forEach(tr=>tr.classList.toggle('hide',b.dataset.g!=='all'&&tr.dataset.g!==b.dataset.g));
 });
+
+/* ---------- CV: direct download on the own-domain site, open in a new tab elsewhere ---------- */
+if(!/claude\.ai|claudeusercontent/.test(location.hostname)&&location.protocol.startsWith("http"))document.querySelectorAll("[data-cv]").forEach(a=>a.setAttribute("download","Muhammad_Hamza_Arfat_CV.pdf"));
 
 /* ---------- copy buttons ---------- */
 document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{

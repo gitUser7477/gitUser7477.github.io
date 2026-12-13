@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muhammad Hamza Arfat portfolio</title>
+<meta name="claude:search" content="Interactive portfolio of a data science student in Islamabad, styled like a Jupyter notebook. Visitors can fit a live linear regression by adding and dragging points, step through a live data-cleaning pipeline on sample healthcare records, and browse internships, skills, education and contact links. Light and dark themes. Also called a CV site or resume page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a notebook. Each section is a cell with an In [n] prompt in a mono rail; two live cells (k-means, cleaning pipeline). */
+:root{
+  --bg:#F3F5F7; --surface:#FFFFFF; --ink:#13202A; --muted:#58666F; --line:#D6DDE2; --accent:#0B6B73;
+  --c1:#0B6B73; --c2:#C2571A; --c3:#5B4FC4; --bad:#B42318; --badbg:#FDECEA; --good:#1D7A3E; --chg:#FFF4CC; --glow1:rgba(11,107,115,.12); --glow2:rgba(91,79,196,.08); --dot:rgba(19,32,42,.07);
+  --f-display:'Bricolage Grotesque',system-ui,sans-serif; --f-body:'IBM Plex Sans',system-ui,sans-serif; --f-mono:'IBM Plex Mono',ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0A1016;--surface:#121C24;--glow1:rgba(79,195,204,.18);--glow2:rgba(157,147,255,.13);--dot:rgba(229,236,240,.055);--ink:#E5ECF0;--muted:#97A5AE;--line:#25323C;--accent:#4FC3CC;--c1:#4FC3CC;--c2:#F08A4B;--c3:#9D93FF;--bad:#FF8A80;--badbg:#3A1E1E;--good:#6FD39A;--chg:#3B3416;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0A1016;--surface:#121C24;--glow1:rgba(79,195,204,.18);--glow2:rgba(157,147,255,.13);--dot:rgba(229,236,240,.055);--ink:#E5ECF0;--muted:#97A5AE;--line:#25323C;--accent:#4FC3CC;--c1:#4FC3CC;--c2:#F08A4B;--c3:#9D93FF;--bad:#FF8A80;--badbg:#3A1E1E;--good:#6FD39A;--chg:#3B3416;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--f-body)}
+a{color:var(--accent)} :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+button{font:500 13px var(--f-mono);cursor:pointer;border:1px solid var(--accent);background:var(--surface);color:var(--accent);padding:8px 14px;border-radius:6px}
+button:hover:not(:disabled){background:var(--accent);color:var(--bg)} button:disabled{opacity:.4;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.nav{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 0;font-family:var(--f-mono);font-size:13px;flex-wrap:wrap}
+.nav .file{color:var(--muted)} .nav .file b{color:var(--ink);font-weight:500}
+.nav .links{display:flex;gap:18px;flex-wrap:wrap}
+.nav .links a{color:var(--muted);text-decoration:none} .nav .links a:hover{color:var(--accent)}
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:40px;align-items:center;padding:40px 0 64px}
+@media (max-width:860px){.hero{grid-template-columns:1fr}}
+.prompt{font-family:var(--f-mono);font-size:13px;color:var(--accent);margin:0 0 14px}
+.hero h1{font-size:clamp(40px,7vw,68px);line-height:1.02;font-weight:700;letter-spacing:-.02em}
+.hero .lead{max-width:56ch;margin:20px 0 0;font-size:18px;color:var(--muted)}
+.out{margin-top:26px;font:13px/1.7 var(--f-mono);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto}
+.out .k{color:var(--muted)} .out .v{color:var(--ink)}
+.ctas{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.ctas a{font:500 14px var(--f-mono);text-decoration:none;padding:10px 16px;border-radius:6px;border:1px solid var(--accent)}
+.ctas a.primary{background:var(--accent);color:var(--bg)}
+.plot{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.plot .head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.plot .head span{font:13px var(--f-mono);color:var(--muted)}
+#rg{width:100%;height:300px;display:block;border-radius:6px;background:var(--bg);touch-action:none;cursor:crosshair}
+#rg.grab{cursor:grab}
+.eq{display:grid;grid-template-columns:1.7fr 1fr 1fr;gap:8px;margin-top:10px}
+.eq div{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font:12px var(--f-mono);color:var(--muted)}
+.eq b{display:block;white-space:nowrap;font:500 14px var(--f-mono);color:var(--ink);font-variant-numeric:tabular-nums}
+@media (max-width:420px){.eq{grid-template-columns:1fr 1fr}}
+.plot .stat{font:12px var(--f-mono);color:var(--muted);margin:10px 0 0;min-height:1.6em}
+</style>
+<div class="wrap" id="top">
+  <nav class="nav" aria-label="Sections">
+    <a class="brand" href="#top"><span class="mono">MH</span><span>Muhammad Hamza Arfat</span></a>
+    <div class="links"><a href="#pipeline">Pipeline demo</a><a href="#experience">Experience</a><a href="#projects">Projects</a><a href="#skills">Skills</a><a href="#education">Education</a><a href="#contact">Contact</a></div>
+  </nav>
+  <header class="hero">
+    <div>
+      <p class="avail"><span class="pulse"></span>Open to data internships and entry-level roles</p>
+      <p class="prompt">&gt;&gt;&gt; hamza.describe()</p>
+      <h1>Muhammad Hamza Arfat</h1>
+      <p class="lead">Data Science student at COMSATS University Islamabad. I turn messy, inconsistent data into clean, validated datasets people can trust, most recently 100K+ US healthcare provider records.</p>
+      <div class="out" aria-label="Summary">
+        <div><span class="k">role       </span> <span class="v">Data Science student, COMSATS Islamabad</span></div>
+        <div><span class="k">internships</span> <span class="v">2  (Billr Health / Head Dock, NovaCTO)</span></div>
+        <div><span class="k">records    </span> <span class="v">100,000+ cleaned and validated</span></div>
+        <div><span class="k">stack      </span> <span class="v">Python · R · SQL · D3.js · AWS · Docker</span></div>
+        <div><span class="k">location   </span> <span class="v">Islamabad, Pakistan</span></div>
+      </div>
+      <div class="ctas"><a class="primary" href="#pipeline">Try the cleaning demo</a><a href="#contact">Get in touch</a></div>
+    </div>
+    <figure class="plot" style="margin:0">
+      <div class="head"><span>LinearRegression().fit(X, y)</span><span><button id="rgOut" type="button">Add outlier</button> <button id="rgReset" type="button">Reset</button></span></div>
+      <canvas id="rg" aria-label="Scatter plot with a live least-squares regression line. Tap to add a point, drag a point to move it."></canvas>
+      <div class="eq" id="rgEq" aria-live="polite"></div>
+      <p class="stat">Tap empty space to add a point · drag a point to move it · double-tap a point to remove it</p>
+    </figure>
+  </header>
+</div>
+
+<style>
+.cell{display:grid;grid-template-columns:110px 1fr;gap:20px;padding:56px 0;border-top:1px solid var(--line)}
+@media (max-width:700px){.cell{grid-template-columns:1fr;gap:10px}}
+.rail{font:13px var(--f-mono);color:var(--muted);padding-top:8px}
+.cell h2{font-size:clamp(26px,4vw,34px);font-weight:700;letter-spacing:-.01em}
+.cell .sub{color:var(--muted);margin:8px 0 22px;max-width:66ch}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.steps button.done{background:var(--accent);color:var(--bg);opacity:1}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+@media (max-width:560px){.tiles{grid-template-columns:repeat(2,1fr)}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.tile b{display:block;font:700 24px var(--f-display);font-variant-numeric:tabular-nums}
+.tile span{font:12px var(--f-mono);color:var(--muted)}
+.log{font:13px var(--f-mono);color:var(--muted);background:var(--surface);border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;padding:10px 14px;min-height:42px}
+.log .ok{color:var(--good)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:0 0 8px 8px;background:var(--surface)}
+table.df{border-collapse:collapse;width:100%;font:13px var(--f-mono);font-variant-numeric:tabular-nums;min-width:720px}
+.df th,.df td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:pre}
+.df th{color:var(--muted);font-weight:500;background:var(--bg)}
+.df td.idx{color:var(--muted)}
+.df td.chg{background:var(--chg);transition:background .4s}
+.df tr.dup td{text-decoration:line-through;color:var(--muted)}
+.df .flag{color:var(--bad);background:var(--badbg);padding:1px 6px;border-radius:4px}
+.df .okf{color:var(--good)}
+.files{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.file{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--good);border-radius:6px;padding:8px 12px;font:13px var(--f-mono)}
+.file span{color:var(--muted)}
+.sample{font:12px var(--f-mono);color:var(--muted);margin:10px 0 0}
+</style>
+<section class="wrap cell" id="pipeline">
+  <div class="rail"><b>01</b>Live demo</div>
+  <div>
+    <h2>Clean a messy dataset, step by step</h2>
+    <p class="sub">A small version of the pipeline I built at Billr Health / Head Dock. Press each step in order and watch the table change. Highlighted cells are the ones the step changed.</p>
+    <div class="steps" role="group" aria-label="Pipeline steps">
+      <button type="button" data-step="1">1. Standardize</button>
+      <button type="button" data-step="2">2. Validate</button>
+      <button type="button" data-step="3">3. Deduplicate</button>
+      <button type="button" data-step="4">4. Split by state</button>
+      <button type="button" id="reset" style="border-color:var(--line);color:var(--muted)">Reset</button>
+    </div>
+    <div class="tiles">
+      <div class="tile"><b id="tRows">8</b><span>rows</span></div>
+      <div class="tile"><b id="tChg">0</b><span>cells fixed</span></div>
+      <div class="tile"><b id="tFlag">–</b><span>flagged</span></div>
+      <div class="tile"><b id="tDup">–</b><span>duplicates</span></div>
+    </div>
+    <div class="log" id="log" aria-live="polite">&gt;&gt;&gt; df = pd.read_csv("providers_raw.csv")</div>
+    <div class="tablewrap"><table class="df" id="df"></table></div>
+    <div class="files" id="files"></div>
+    <p class="sample">Sample data: these 8 records are made up for the demo, using fictional 555 phone numbers.</p>
+  </div>
+</section>
+
+<style>
+.tl{position:relative;padding-left:24px;border-left:2px solid var(--line)}
+.job{position:relative;padding-bottom:36px}
+.job:last-child{padding-bottom:0}
+.job::before{content:"";position:absolute;left:-32px;top:8px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--accent)}
+.job:first-child::before{background:var(--accent)}
+.job h3{font-size:22px;font-weight:500}
+.job .meta{font:13px var(--f-mono);color:var(--muted);margin:4px 0 12px}
+.job ul{margin:0;padding-left:20px} .job li{margin:6px 0;max-width:68ch} .job li::marker{color:var(--accent)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tags span{font:12px var(--f-mono);padding:2px 8px;border:1px solid var(--line);border-radius:4px;color:var(--muted)}
+</style>
+<section class="wrap cell" id="experience">
+  <div class="rail"><b>02</b>Experience</div>
+  <div>
+    <h2 style="margin-bottom:28px">Experience</h2>
+    <div class="tl">
+      <article class="job">
+        <h3>Data Science Intern</h3>
+        <p class="meta">Billr Health / Head Dock Inc · Jul – Sep 2026</p>
+        <ul>
+          <li>Cleaned and standardized 100K+ US healthcare provider records using Python.</li>
+          <li>Built a separate cleaning script for each hospital category to handle formatting errors and inconsistent values.</li>
+          <li>Validated phone numbers and addresses and removed duplicate entries.</li>
+          <li>Organized the final data into state-wise Excel files for easy retrieval and reporting.</li>
+        </ul>
+        <div class="tags"><span>Python</span><span>Data cleaning</span><span>Validation</span><span>Excel</span></div>
+      </article>
+      <article class="job">
+        <h3>Data Entry &amp; Scraping Intern</h3>
+        <p class="meta">NovaCTO · Jul – Sep 2024</p>
+        <ul>
+          <li>Collected and organized restaurant data across Pakistan to support analysis and reporting.</li>
+          <li>Cleaned and processed datasets to improve accuracy, consistency and usability.</li>
+          <li>Maintained structured records and documentation.</li>
+        </ul>
+        <div class="tags"><span>Web scraping</span><span>Data entry</span><span>Data cleaning</span></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<style>
+.filter{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.filter button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
+#sk tr.hide{display:none}
+#sk td:first-child{color:var(--ink);font-weight:500}
+.dtype{color:var(--accent)}
+</style>
+<style>
+.projects{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.proj{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;text-decoration:none;color:var(--ink);transition:border-color .2s,transform .2s,box-shadow .2s;box-shadow:0 14px 34px -22px rgba(0,0,0,.55)}
+.proj:hover{border-color:var(--accent);transform:translateY(-4px);box-shadow:0 18px 36px -18px var(--accent)}
+.proj .kind{font:12px var(--f-mono);color:var(--accent);text-transform:uppercase;letter-spacing:.06em}
+.proj h3{font-size:20px;font-weight:500}
+.proj p{margin:0;color:var(--muted);font-size:15px}
+.proj .go{margin-top:auto;font:13px var(--f-mono);color:var(--accent)}
+.proj:hover .go{text-decoration:underline}
+.proj.feat{grid-column:1/-1;border-top:2px solid var(--accent)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.btns a{font:500 13px var(--f-mono);text-decoration:none;padding:8px 14px;border-radius:6px;border:1px solid var(--accent);color:var(--accent);transition:background .2s,color .2s}
+.btns a.live{background:var(--accent);color:var(--bg)}
+.btns a:hover{background:var(--accent);color:var(--bg);box-shadow:0 8px 20px -12px var(--accent)}
+</style>
+<section class="wrap cell" id="projects">
+  <div class="rail"><b>03</b>Projects</div>
+  <div>
+    <h2>Projects</h2>
+    <p class="sub">Coursework and side projects, with the code on GitHub.</p>
+    <div class="projects">
+      <div class="proj feat">
+        <span class="kind">Data visualization</span>
+        <h3>Global Video Game Sales Dashboard</h3>
+        <p>An interactive D3.js dashboard exploring global video game sales: KPI cards, filters, the top 15 games, sales by genre, sales over time and platform market share.</p>
+        <div class="tags"><span>D3.js</span><span>JavaScript</span><span>Dashboard design</span><span>EDA</span></div>
+        <div class="btns"><a class="live" href="https://gituser7477.github.io/DVT-Final-Lab/" target="_blank" rel="noopener">Open live dashboard ↗</a><a href="https://github.com/gitUser7477/DVT-Final-Lab" target="_blank" rel="noopener">View code</a></div>
+      </div>
+      <a class="proj" href="https://github.com/gitUser7477/flask-taskmanager" target="_blank" rel="noopener">
+        <span class="kind">Python web app</span>
+        <h3>Flask Task Manager</h3>
+        <p>A Flask and MySQL task manager. Jenkins builds the Docker image, pushes it to Docker Hub and redeploys the stack with Docker Compose.</p>
+        <div class="tags"><span>Python</span><span>Flask</span><span>Docker Hub</span><span>CI/CD</span></div>
+        <span class="go">View on GitHub →</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="wrap cell" id="skills">
+  <div class="rail"><b>04</b>Skills</div>
+  <div>
+    <h2>Skills</h2>
+    <p class="sub">skills.dtypes — filter by group.</p>
+    <div class="filter" role="group" aria-label="Filter skills">
+      <button type="button" data-g="all" aria-pressed="true">All</button>
+      <button type="button" data-g="lang" aria-pressed="false">Languages</button>
+      <button type="button" data-g="data" aria-pressed="false">Data</button>
+      <button type="button" data-g="cloud" aria-pressed="false">Cloud &amp; DB</button>
+    </div>
+    <div class="tablewrap" style="border-radius:8px"><table class="df" id="sk" style="min-width:520px">
+      <thead><tr><th>skill</th><th>group</th><th>used in</th></tr></thead>
+      <tbody>
+        <tr data-g="lang"><td>Python</td><td class="dtype">language</td><td>Billr Health cleaning scripts</td></tr>
+        <tr data-g="lang"><td>R</td><td class="dtype">language</td><td>Statistics coursework</td></tr>
+        <tr data-g="lang"><td>SQL</td><td class="dtype">language</td><td>Database coursework</td></tr>
+        <tr data-g="lang"><td>Java</td><td class="dtype">language</td><td>Software engineering coursework</td></tr>
+        <tr data-g="lang"><td>HTML / JavaScript</td><td class="dtype">language</td><td>D3.js sales dashboard</td></tr>
+        <tr data-g="data"><td>Data cleaning</td><td class="dtype">data</td><td>Both internships</td></tr>
+        <tr data-g="data"><td>Validation</td><td class="dtype">data</td><td>Phone and address checks, Billr Health</td></tr>
+        <tr data-g="data"><td>Scraping</td><td class="dtype">data</td><td>Restaurant data, NovaCTO</td></tr>
+        <tr data-g="data"><td>Analysis</td><td class="dtype">data</td><td>Coursework and internships</td></tr>
+        <tr data-g="data"><td>Excel</td><td class="dtype">data</td><td>State-wise output files</td></tr>
+        <tr data-g="cloud"><td>AWS</td><td class="dtype">cloud</td><td>DevOps and cloud computing coursework</td></tr>
+        <tr data-g="cloud"><td>Docker &amp; Jenkins</td><td class="dtype">devops</td><td>Flask Task Manager CI/CD, DevOps coursework</td></tr>
+        <tr data-g="cloud"><td>SQL databases</td><td class="dtype">database</td><td>MySQL in the Flask Task Manager</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<style>
+.edu{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.edu + .edu{margin-top:22px;padding-top:22px;border-top:1px dashed var(--line)}
+.edu h3{font-size:20px;font-weight:500} .edu p{margin:2px 0 0;color:var(--muted)}
+.edu .yr{font:13px var(--f-mono);color:var(--muted);padding-top:6px}
+</style>
+<section class="wrap cell" id="education">
+  <div class="rail"><b>05</b>Education</div>
+  <div>
+    <h2 style="margin-bottom:24px">Education</h2>
+    <div class="edu"><div><h3>Bachelor of Data Science</h3><p>COMSATS University, Islamabad</p></div><div class="yr">2023 – Present</div></div>
+    <div class="edu"><div><h3>Intermediate</h3><p>Tajikistan International School, Dushanbe, Tajikistan</p></div><div class="yr">2020 – 2023</div></div>
+    <p style="margin:22px 0 0;color:var(--muted)">Coursework includes data visualization, statistics, big data analytics, parallel and distributed computing, and DevOps for cloud computing.</p>
+  </div>
+</section>
+
+<style>
+.contacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:22px}
+.ct{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.ct .k{font:12px var(--f-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.ct .v{font:500 15px var(--f-mono);overflow-wrap:anywhere}
+.ct .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ct button{padding:4px 10px;font-size:12px}
+footer{padding:28px 0 48px;font:12px var(--f-mono);color:var(--muted);border-top:1px solid var(--line)}
+</style>
+<section class="wrap cell" id="contact">
+  <div class="rail"><b>06</b>Contact</div>
+  <div>
+    <h2>Open to data internships and entry-level roles</h2>
+    <p class="sub" style="margin-bottom:0">Islamabad, Pakistan · English and Urdu</p>
+    <div class="contacts">
+      <div class="ct"><span class="k">Email</span><div class="row"><a class="v" href="mailto:hamzaarafat2004@gmail.com">hamzaarafat2004@gmail.com</a><button type="button" data-copy="hamzaarafat2004@gmail.com">Copy</button></div></div>
+      <div class="ct"><span class="k">Phone</span><div class="row"><a class="v" href="tel:+923715355535">+92 371 5355535</a><button type="button" data-copy="+923715355535">Copy</button></div></div>
+      <div class="ct"><span class="k">LinkedIn</span><div class="row"><a class="v" href="https://www.linkedin.com/in/muhammad-hamza-arfat-a694b0297" target="_blank" rel="noopener">muhammad-hamza-arfat</a></div></div>
+    </div>
+  </div>
+</section>
+<style>
+/* Hover highlights */
+.nav .links a{position:relative}
+.nav .links a::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:2px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .2s}
+.nav .links a:hover::after{transform:scaleX(1)}
+.cell{position:relative;transition:background .25s}
+.cell::before{content:"";position:absolute;left:4px;top:56px;bottom:56px;width:3px;border-radius:2px;background:var(--accent);opacity:0;transition:opacity .25s}
+.cell:hover::before{opacity:1}
+.cell .rail{transition:color .2s}
+.cell:hover .rail{color:var(--accent)}
+.out div{padding:0 6px;margin:0 -6px;border-radius:4px;transition:background .15s}
+.out div:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.out,.plot,.tile,.ct,.file,.tablewrap{transition:border-color .2s,transform .2s,box-shadow .2s}
+.out:hover,.plot:hover,.tablewrap:hover{border-color:var(--accent)}
+.tile:hover,.ct:hover,.file:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 10px 24px -14px var(--accent)}
+.job{transition:transform .2s}
+.job:hover{transform:translateX(6px)}
+.job h3{transition:color .2s}
+.job:hover h3{color:var(--accent)}
+.job::before{transition:background .2s,box-shadow .2s}
+.job:hover::before{background:var(--accent);box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 25%,transparent)}
+.job li{transition:color .15s}
+.job ul:hover li{color:var(--muted)}
+.job ul li:hover{color:var(--ink)}
+.tags span{transition:border-color .2s,color .2s}
+.tags span:hover{border-color:var(--accent);color:var(--accent)}
+.df tbody tr td{transition:background .15s}
+.df tbody tr:hover td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.edu{padding:10px 12px;margin-left:-12px;margin-right:-12px;border-radius:8px;transition:background .2s}
+.edu:hover{background:var(--surface)}
+.edu h3{transition:color .2s}
+.edu:hover h3{color:var(--accent)}
+.ctas a{transition:transform .2s,box-shadow .2s}
+.ctas a:hover{transform:translateY(-2px);box-shadow:0 8px 20px -12px var(--accent)}
+</style>
+<style>
+/* Visual polish */
+body{background-image:radial-gradient(900px 520px at 8% -8%,var(--glow1),transparent 62%),radial-gradient(760px 520px at 100% 12%,var(--glow2),transparent 62%),radial-gradient(var(--dot) 1px,transparent 1px);background-size:auto,auto,22px 22px;background-repeat:no-repeat,no-repeat,repeat}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font:500 14px var(--f-body)}
+.mono{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--c3));color:#fff;font:700 14px var(--f-display);letter-spacing:.02em}
+.avail{display:inline-flex;align-items:center;gap:10px;font:13px var(--f-mono);color:var(--good);border:1px solid color-mix(in srgb,var(--good) 40%,transparent);background:color-mix(in srgb,var(--good) 10%,transparent);padding:6px 12px;border-radius:999px;margin:0 0 20px}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 var(--good);animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--good) 60%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
+.hero h1{background:linear-gradient(100deg,var(--ink) 35%,var(--accent) 75%,var(--c3));-webkit-background-clip:text;background-clip:text;color:transparent}
+.plot,.out,.tile,.ct,.tablewrap,.file{box-shadow:0 1px 0 color-mix(in srgb,#fff 4%,transparent) inset,0 14px 34px -22px rgba(0,0,0,.55)}
+.plot{border-top:2px solid var(--accent)}
+.rail b{display:block;font:700 30px/1 var(--f-display);color:var(--accent);margin-bottom:6px;opacity:.85}
+.cell h2{position:relative}
+.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.foot b{color:var(--ink);font-weight:500}
+.fl{display:flex;gap:18px}
+.fl a{color:var(--muted);text-decoration:none}.fl a:hover{color:var(--accent)}
+</style>
+<footer><div class="wrap foot"><span><b>Muhammad Hamza Arfat</b> · Data Science · Islamabad, Pakistan</span><span class="fl"><a href="mailto:hamzaarafat2004@gmail.com">Email</a><a href="https://www.linkedin.com/in/muhammad-hamza-arfat-a694b0297" target="_blank" rel="noopener">LinkedIn</a><a href="#top">Back to top ↑</a></span></div></footer>
+
+<script>
+(function(){
+/* ---------- regression playground ---------- */
+const cv=document.getElementById('rg'),ctx=cv.getContext('2d'),eqEl=document.getElementById('rgEq');
+const PAD={l:34,r:12,t:12,b:26},XMAX=10,YMAX=100;
+const START=[[1,22],[1.8,30],[2.5,33],[3.2,41],[4,45],[4.6,52],[5.3,55],[6,61],[6.7,63],[7.4,72],[8.2,74],[9,83]];
+let pts=START.map(p=>p.slice()),drag=-1,fit=null;
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+const W=()=>cv.clientWidth,H=()=>cv.clientHeight;
+const sx=x=>PAD.l+x/XMAX*(W()-PAD.l-PAD.r), sy=y=>H()-PAD.b-y/YMAX*(H()-PAD.t-PAD.b);
+const ix=px=>(px-PAD.l)/(W()-PAD.l-PAD.r)*XMAX, iy=py=>(H()-PAD.b-py)/(H()-PAD.t-PAD.b)*YMAX;
+function compute(){
+  const n=pts.length;if(n<2){fit=null;return}
+  const mx=pts.reduce((s,p)=>s+p[0],0)/n,my=pts.reduce((s,p)=>s+p[1],0)/n;
+  let sxy=0,sxx=0,sst=0;pts.forEach(p=>{sxy+=(p[0]-mx)*(p[1]-my);sxx+=(p[0]-mx)**2;sst+=(p[1]-my)**2});
+  if(sxx===0){fit=null;return}
+  const m=sxy/sxx,b=my-m*mx;let sse=0;pts.forEach(p=>{sse+=(p[1]-(m*p[0]+b))**2});
+  fit={m,b,r2:sst?1-sse/sst:1,rmse:Math.sqrt(sse/n)};
+}
+function draw(){
+  compute();const w=W(),h=H();ctx.clearRect(0,0,w,h);
+  ctx.font='11px "IBM Plex Mono", monospace';ctx.fillStyle=css('--muted');ctx.strokeStyle=css('--line');ctx.lineWidth=1;
+  for(let x=0;x<=XMAX;x+=2){ctx.beginPath();ctx.moveTo(sx(x),sy(0));ctx.lineTo(sx(x),sy(YMAX));ctx.stroke();ctx.textAlign='center';ctx.fillText(x,sx(x),h-8)}
+  for(let y=0;y<=YMAX;y+=25){ctx.beginPath();ctx.moveTo(sx(0),sy(y));ctx.lineTo(sx(XMAX),sy(y));ctx.stroke();ctx.textAlign='right';ctx.fillText(y,PAD.l-6,sy(y)+4)}
+  if(fit){
+    ctx.setLineDash([3,3]);ctx.strokeStyle=css('--c2');ctx.globalAlpha=.7;
+    pts.forEach(p=>{ctx.beginPath();ctx.moveTo(sx(p[0]),sy(p[1]));ctx.lineTo(sx(p[0]),sy(fit.m*p[0]+fit.b));ctx.stroke()});
+    ctx.setLineDash([]);ctx.globalAlpha=1;
+    ctx.save();ctx.beginPath();ctx.rect(PAD.l,PAD.t,w-PAD.l-PAD.r,h-PAD.t-PAD.b);ctx.clip();
+    ctx.strokeStyle=css('--accent');ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(sx(0),sy(fit.b));ctx.lineTo(sx(XMAX),sy(fit.m*XMAX+fit.b));ctx.stroke();ctx.restore();
+  }
+  pts.forEach((p,i)=>{ctx.beginPath();ctx.arc(sx(p[0]),sy(p[1]),i===drag?7:5,0,7);ctx.fillStyle=css('--c3');ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=css('--surface');ctx.stroke()});
+  const f=v=>v.toFixed(2);
+  eqEl.innerHTML=fit?`<div>equation<b>y = ${f(fit.m)}x ${fit.b<0?'−':'+'} ${f(Math.abs(fit.b))}</b></div><div>R²<b>${f(fit.r2)}</b></div><div>RMSE · n<b>${f(fit.rmse)} · ${pts.length}</b></div>`
+    :`<div>equation<b>need 2+ points</b></div><div>R²<b>–</b></div><div>n<b>${pts.length}</b></div>`;
+}
+function size(){const d=devicePixelRatio||1;cv.width=W()*d;cv.height=H()*d;ctx.setTransform(d,0,0,d,0,0);draw()}
+function hit(e){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=-1,bd=14*14;
+  pts.forEach((p,i)=>{const d=(sx(p[0])-x)**2+(sy(p[1])-y)**2;if(d<bd){bd=d;best=i}});return {i:best,x,y}}
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+let lastTap={t:0,i:-1};
+cv.addEventListener('pointerdown',e=>{const h=hit(e);const now=Date.now();
+  if(h.i>=0){ if(now-lastTap.t<350&&lastTap.i===h.i){pts.splice(h.i,1);drag=-1;lastTap={t:0,i:-1};draw();return}
+    lastTap={t:now,i:h.i};drag=h.i;cv.setPointerCapture(e.pointerId)}
+  else{pts.push([clamp(ix(h.x),0,XMAX),clamp(iy(h.y),0,YMAX)]);drag=pts.length-1;cv.setPointerCapture(e.pointerId);lastTap={t:now,i:drag}}
+  draw()});
+cv.addEventListener('pointermove',e=>{const h=hit(e);
+  if(drag>=0){pts[drag]=[clamp(ix(h.x),0,XMAX),clamp(iy(h.y),0,YMAX)];draw()}else cv.classList.toggle('grab',h.i>=0)});
+const end=()=>{if(drag>=0){drag=-1;draw()}};
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+document.getElementById('rgReset').onclick=()=>{pts=START.map(p=>p.slice());draw()};
+document.getElementById('rgOut').onclick=()=>{pts.push([8.5+Math.random()*1.2,5+Math.random()*15]);draw()};
+size();addEventListener('resize',size);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+document.fonts&&document.fonts.ready.then(draw);
+
+/* ---------- cleaning pipeline ---------- */
+const RAW=[
+ {name:"  st. mary's clinic ",category:"clinic",phone:"(512) 555-0142",city:"austin",state:"tx"},
+ {name:"ST MARYS CLINIC",category:"CLINIC",phone:"512.555.0142",city:"Austin",state:"TX"},
+ {name:"Lakeview general hospital",category:"Hospital",phone:"303-555-01",city:"denver ",state:"Co"},
+ {name:"Northside Urgent Care",category:"urgent care",phone:"7135550199",city:"Houston",state:"tx"},
+ {name:"northside urgent  care",category:"Urgent Care",phone:"(713) 555-0199",city:"houston",state:"TX"},
+ {name:"Pinecrest Family Practice",category:"family practice",phone:"720 555 0173",city:"",state:"CO"},
+ {name:"Bayview Medical Center",category:"hospital",phone:"+1 415-555-0110",city:"San Francisco",state:"ca"},
+ {name:"Harbor Pediatrics",category:"Clinic",phone:"N/A",city:"oakland",state:"CA"}
+];
+const COLS=['name','category','phone','city','state'];
+let rows,stage,changed,totalChg,flags,dups;
+const $=id=>document.getElementById(id);
+const title=s=>s.trim().replace(/\s+/g,' ').toLowerCase().replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase());
+const digits=p=>{let d=p.replace(/\D/g,'');if(d.length===11&&d[0]==='1')d=d.slice(1);return d};
+function reset(){rows=RAW.map((r,i)=>({...r,id:i,issues:[],dup:false}));stage=0;changed=new Set();totalChg=0;flags=null;dups=null;$('files').innerHTML='';$('log').innerHTML='&gt;&gt;&gt; df = pd.read_csv("providers_raw.csv")  <span class="ok"># 8 rows loaded</span>';render()}
+function render(){
+  const live=rows.filter(r=>!(r.dup&&stage>3));
+  let h='<thead><tr><th></th>'+COLS.map(c=>`<th>${c}</th>`).join('')+'<th>status</th></tr></thead><tbody>';
+  live.forEach(r=>{
+    const st=r.dup?'<span class="flag">duplicate</span>':r.issues.length?r.issues.map(x=>`<span class="flag">${x}</span>`).join(' '):(stage>=2?'<span class="okf">valid</span>':'');
+    h+=`<tr class="${r.dup?'dup':''}"><td class="idx">${r.id}</td>`+COLS.map(c=>`<td class="${changed.has(r.id+c)?'chg':''}">${esc(r[c]===''?'NaN':r[c])}</td>`).join('')+`<td>${st}</td></tr>`;
+  });
+  $('df').innerHTML=h+'</tbody>';
+  $('tRows').textContent=live.length;$('tChg').textContent=totalChg;
+  $('tFlag').textContent=flags===null?'–':flags;$('tDup').textContent=dups===null?'–':dups;
+  document.querySelectorAll('[data-step]').forEach(b=>{const s=+b.dataset.step;b.disabled=s!==stage+1;b.classList.toggle('done',s<=stage)});
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function set(r,c,v){if(r[c]!==v){r[c]=v;changed.add(r.id+c);totalChg++}}
+const STEPS={
+ 1(){rows.forEach(r=>{set(r,'name',title(r.name));set(r,'category',title(r.category));set(r,'city',title(r.city));set(r,'state',r.state.trim().toUpperCase());const d=digits(r.phone);if(d.length===10)set(r,'phone',`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`)});
+   return `df = standardize(df)  <span class="ok"># ${changed.size} cells fixed: case, spacing, phone format</span>`},
+ 2(){flags=0;rows.forEach(r=>{if(digits(r.phone).length!==10)r.issues.push('bad phone');if(!r.city)r.issues.push('missing city');if(r.issues.length)flags++});
+   return `df["valid"] = validate(df)  <span class="ok"># ${flags} rows flagged for review</span>`},
+ 3(){const seen=new Set();dups=0;rows.forEach(r=>{const k=r.name.toLowerCase().replace(/[^a-z0-9]/g,'')+digits(r.phone);if(seen.has(k)){r.dup=true;dups++}else seen.add(k)});
+   return `df = df.drop_duplicates(subset=["name_key","phone"])  <span class="ok"># ${dups} duplicates found</span>`},
+ 4(){const g={};rows.filter(r=>!r.dup).forEach(r=>{(g[r.state]=g[r.state]||[]).push(r)});
+   $('files').innerHTML=Object.keys(g).sort().map(s=>`<div class="file">${s}_providers.xlsx <span>· ${g[s].length} rows</span></div>`).join('');
+   return `for state, part in df.groupby("state"): part.to_excel(...)  <span class="ok"># ${Object.keys(g).length} files written</span>`}
+};
+document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{const s=+b.dataset.step;if(s!==stage+1)return;changed=new Set();$('log').innerHTML='&gt;&gt;&gt; '+STEPS[s]();stage=s;render()});
+$('reset').onclick=reset;reset();
+
+/* ---------- skills filter ---------- */
+document.querySelectorAll('.filter button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.filter button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  document.querySelectorAll('#sk tbody tr').forEach(tr=>tr.classList.toggle('hide',b.dataset.g!=='all'&&tr.dataset.g!==b.dataset.g));
+});
+
+/* ---------- copy buttons ---------- */
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{
+  try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}
+  setTimeout(()=>b.textContent='Copy',1800);
+});
+})();
+</script>
+</body>
+</html>

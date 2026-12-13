@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Muhammad Hamza Arfat portfolio</title>
-<meta name="claude:search" content="Interactive portfolio of a data science student in Islamabad, styled like a Jupyter notebook. Visitors can fit a live linear regression by adding and dragging points, step through a live data-cleaning pipeline on sample healthcare records, and browse internships, skills, education and contact links. Light and dark themes. Also called a CV site or resume page.">
+<meta name="claude:search" content="Interactive portfolio of a data science student in Islamabad, styled like a Jupyter notebook. Visitors can run a k-means clustering demo, step through a live data-cleaning pipeline on sample healthcare records, and browse internships, skills, education and contact links. Light and dark themes. Also called a CV site or resume page.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -49,12 +49,7 @@ button:hover:not(:disabled){background:var(--accent);color:var(--bg)} button:dis
 .plot{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
 .plot .head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .plot .head span{font:13px var(--f-mono);color:var(--muted)}
-#rg{width:100%;height:300px;display:block;border-radius:6px;background:var(--bg);touch-action:none;cursor:crosshair}
-#rg.grab{cursor:grab}
-.eq{display:grid;grid-template-columns:1.7fr 1fr 1fr;gap:8px;margin-top:10px}
-.eq div{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font:12px var(--f-mono);color:var(--muted)}
-.eq b{display:block;white-space:nowrap;font:500 14px var(--f-mono);color:var(--ink);font-variant-numeric:tabular-nums}
-@media (max-width:420px){.eq{grid-template-columns:1fr 1fr}}
+#km{width:100%;height:300px;display:block;border-radius:6px;background:var(--bg)}
 .plot .stat{font:12px var(--f-mono);color:var(--muted);margin:10px 0 0;min-height:1.6em}
 </style>
 <div class="wrap" id="top">
@@ -78,10 +73,9 @@ button:hover:not(:disabled){background:var(--accent);color:var(--bg)} button:dis
       <div class="ctas"><a class="primary" href="#pipeline">Try the cleaning demo</a><a href="#contact">Get in touch</a></div>
     </div>
     <figure class="plot" style="margin:0">
-      <div class="head"><span>LinearRegression().fit(X, y)</span><span><button id="rgOut" type="button">Add outlier</button> <button id="rgReset" type="button">Reset</button></span></div>
-      <canvas id="rg" aria-label="Scatter plot with a live least-squares regression line. Tap to add a point, drag a point to move it."></canvas>
-      <div class="eq" id="rgEq" aria-live="polite"></div>
-      <p class="stat">Tap empty space to add a point · drag a point to move it · double-tap a point to remove it</p>
+      <div class="head"><span>KMeans(k=3).fit(X)</span><span><button id="kmRun" type="button">Run k-means</button> <button id="kmNew" type="button">New data</button></span></div>
+      <canvas id="km" aria-label="Scatter plot of 180 random points, clustered by k-means when you press Run"></canvas>
+      <p class="stat" id="kmStat">180 random points, unlabeled. Press Run to cluster them.</p>
     </figure>
   </header>
 </div>
@@ -347,60 +341,50 @@ body{background-image:radial-gradient(900px 520px at 8% -8%,var(--glow1),transpa
 
 <script>
 (function(){
-/* ---------- regression playground ---------- */
-const cv=document.getElementById('rg'),ctx=cv.getContext('2d'),eqEl=document.getElementById('rgEq');
-const PAD={l:34,r:12,t:12,b:26},XMAX=10,YMAX=100;
-const START=[[1,22],[1.8,30],[2.5,33],[3.2,41],[4,45],[4.6,52],[5.3,55],[6,61],[6.7,63],[7.4,72],[8.2,74],[9,83]];
-let pts=START.map(p=>p.slice()),drag=-1,fit=null;
+/* ---------- k-means demo ---------- */
+const cv=document.getElementById('km'),ctx=cv.getContext('2d'),stat=document.getElementById('kmStat');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let seed=7,pts=[],cents=null,assign=null,timer=null;
+function rnd(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646}
+function gauss(){let u=rnd()||1e-9,v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function makeData(){
+  pts=[];const centers=[[.25+rnd()*.15,.3+rnd()*.15],[.65+rnd()*.15,.25+rnd()*.2],[.4+rnd()*.25,.7+rnd()*.12]];
+  for(let i=0;i<180;i++){const c=centers[i%3];pts.push([Math.min(.97,Math.max(.03,c[0]+gauss()*.075)),Math.min(.97,Math.max(.03,c[1]+gauss()*.075))])}
+  cents=null;assign=null;
+}
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
-const W=()=>cv.clientWidth,H=()=>cv.clientHeight;
-const sx=x=>PAD.l+x/XMAX*(W()-PAD.l-PAD.r), sy=y=>H()-PAD.b-y/YMAX*(H()-PAD.t-PAD.b);
-const ix=px=>(px-PAD.l)/(W()-PAD.l-PAD.r)*XMAX, iy=py=>(H()-PAD.b-py)/(H()-PAD.t-PAD.b)*YMAX;
-function compute(){
-  const n=pts.length;if(n<2){fit=null;return}
-  const mx=pts.reduce((s,p)=>s+p[0],0)/n,my=pts.reduce((s,p)=>s+p[1],0)/n;
-  let sxy=0,sxx=0,sst=0;pts.forEach(p=>{sxy+=(p[0]-mx)*(p[1]-my);sxx+=(p[0]-mx)**2;sst+=(p[1]-my)**2});
-  if(sxx===0){fit=null;return}
-  const m=sxy/sxx,b=my-m*mx;let sse=0;pts.forEach(p=>{sse+=(p[1]-(m*p[0]+b))**2});
-  fit={m,b,r2:sst?1-sse/sst:1,rmse:Math.sqrt(sse/n)};
-}
+function size(){const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*d;cv.height=h*d;ctx.setTransform(d,0,0,d,0,0);draw()}
 function draw(){
-  compute();const w=W(),h=H();ctx.clearRect(0,0,w,h);
-  ctx.font='11px "IBM Plex Mono", monospace';ctx.fillStyle=css('--muted');ctx.strokeStyle=css('--line');ctx.lineWidth=1;
-  for(let x=0;x<=XMAX;x+=2){ctx.beginPath();ctx.moveTo(sx(x),sy(0));ctx.lineTo(sx(x),sy(YMAX));ctx.stroke();ctx.textAlign='center';ctx.fillText(x,sx(x),h-8)}
-  for(let y=0;y<=YMAX;y+=25){ctx.beginPath();ctx.moveTo(sx(0),sy(y));ctx.lineTo(sx(XMAX),sy(y));ctx.stroke();ctx.textAlign='right';ctx.fillText(y,PAD.l-6,sy(y)+4)}
-  if(fit){
-    ctx.setLineDash([3,3]);ctx.strokeStyle=css('--c2');ctx.globalAlpha=.7;
-    pts.forEach(p=>{ctx.beginPath();ctx.moveTo(sx(p[0]),sy(p[1]));ctx.lineTo(sx(p[0]),sy(fit.m*p[0]+fit.b));ctx.stroke()});
-    ctx.setLineDash([]);ctx.globalAlpha=1;
-    ctx.save();ctx.beginPath();ctx.rect(PAD.l,PAD.t,w-PAD.l-PAD.r,h-PAD.t-PAD.b);ctx.clip();
-    ctx.strokeStyle=css('--accent');ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(sx(0),sy(fit.b));ctx.lineTo(sx(XMAX),sy(fit.m*XMAX+fit.b));ctx.stroke();ctx.restore();
-  }
-  pts.forEach((p,i)=>{ctx.beginPath();ctx.arc(sx(p[0]),sy(p[1]),i===drag?7:5,0,7);ctx.fillStyle=css('--c3');ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=css('--surface');ctx.stroke()});
-  const f=v=>v.toFixed(2);
-  eqEl.innerHTML=fit?`<div>equation<b>y = ${f(fit.m)}x ${fit.b<0?'−':'+'} ${f(Math.abs(fit.b))}</b></div><div>R²<b>${f(fit.r2)}</b></div><div>RMSE · n<b>${f(fit.rmse)} · ${pts.length}</b></div>`
-    :`<div>equation<b>need 2+ points</b></div><div>R²<b>–</b></div><div>n<b>${pts.length}</b></div>`;
+  const w=cv.clientWidth,h=cv.clientHeight,cols=[css('--c1'),css('--c2'),css('--c3')];
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle=css('--line');ctx.lineWidth=1;
+  for(let i=1;i<5;i++){ctx.beginPath();ctx.moveTo(i*w/5,0);ctx.lineTo(i*w/5,h);ctx.moveTo(0,i*h/5);ctx.lineTo(w,i*h/5);ctx.stroke()}
+  pts.forEach((p,i)=>{ctx.beginPath();ctx.arc(p[0]*w,p[1]*h,3.2,0,7);ctx.fillStyle=assign?cols[assign[i]]:css('--muted');ctx.globalAlpha=assign?.85:.55;ctx.fill()});
+  ctx.globalAlpha=1;
+  if(cents)cents.forEach((c,k)=>{const x=c[0]*w,y=c[1]*h;ctx.lineWidth=3;ctx.strokeStyle=css('--surface');ctx.beginPath();ctx.moveTo(x-8,y-8);ctx.lineTo(x+8,y+8);ctx.moveTo(x+8,y-8);ctx.lineTo(x-8,y+8);ctx.stroke();ctx.lineWidth=2;ctx.strokeStyle=cols[k];ctx.stroke()});
 }
-function size(){const d=devicePixelRatio||1;cv.width=W()*d;cv.height=H()*d;ctx.setTransform(d,0,0,d,0,0);draw()}
-function hit(e){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=-1,bd=14*14;
-  pts.forEach((p,i)=>{const d=(sx(p[0])-x)**2+(sy(p[1])-y)**2;if(d<bd){bd=d;best=i}});return {i:best,x,y}}
-const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-let lastTap={t:0,i:-1};
-cv.addEventListener('pointerdown',e=>{const h=hit(e);const now=Date.now();
-  if(h.i>=0){ if(now-lastTap.t<350&&lastTap.i===h.i){pts.splice(h.i,1);drag=-1;lastTap={t:0,i:-1};draw();return}
-    lastTap={t:now,i:h.i};drag=h.i;cv.setPointerCapture(e.pointerId)}
-  else{pts.push([clamp(ix(h.x),0,XMAX),clamp(iy(h.y),0,YMAX)]);drag=pts.length-1;cv.setPointerCapture(e.pointerId);lastTap={t:now,i:drag}}
-  draw()});
-cv.addEventListener('pointermove',e=>{const h=hit(e);
-  if(drag>=0){pts[drag]=[clamp(ix(h.x),0,XMAX),clamp(iy(h.y),0,YMAX)];draw()}else cv.classList.toggle('grab',h.i>=0)});
-const end=()=>{if(drag>=0){drag=-1;draw()}};
-cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
-document.getElementById('rgReset').onclick=()=>{pts=START.map(p=>p.slice());draw()};
-document.getElementById('rgOut').onclick=()=>{pts.push([8.5+Math.random()*1.2,5+Math.random()*15]);draw()};
-size();addEventListener('resize',size);
+function step(){
+  let inertia=0;
+  assign=pts.map(p=>{let b=0,bd=1e9;cents.forEach((c,k)=>{const d=(p[0]-c[0])**2+(p[1]-c[1])**2;if(d<bd){bd=d;b=k}});inertia+=bd;return b});
+  let moved=0;
+  cents=cents.map((c,k)=>{const m=pts.filter((_,i)=>assign[i]===k);if(!m.length)return c;const n=[m.reduce((s,p)=>s+p[0],0)/m.length,m.reduce((s,p)=>s+p[1],0)/m.length];moved+=Math.hypot(n[0]-c[0],n[1]-c[1]);return n});
+  return {inertia,moved};
+}
+function run(){
+  clearInterval(timer);
+  const idx=[];while(idx.length<3){const j=Math.floor(Math.random()*pts.length);if(!idx.includes(j))idx.push(j)}
+  cents=idx.map(j=>pts[j].slice());assign=null;draw();
+  let it=0;
+  const tick=()=>{it++;const r=step();draw();stat.textContent=`iteration ${it} · inertia ${(r.inertia*100).toFixed(2)} · centroid shift ${(r.moved*100).toFixed(2)}`;
+    if(r.moved<1e-4||it>=15){clearInterval(timer);stat.textContent=`Converged in ${it} iterations · inertia ${(r.inertia*100).toFixed(2)} · 3 clusters found`;}};
+  if(reduce){while(true){const r=step();it++;if(r.moved<1e-4||it>=15){draw();stat.textContent=`Converged in ${it} iterations · 3 clusters found`;break}}}
+  else{stat.textContent='initialising centroids…';timer=setInterval(tick,550)}
+}
+document.getElementById('kmRun').onclick=run;
+document.getElementById('kmNew').onclick=()=>{clearInterval(timer);seed=Math.floor(Math.random()*1e6)+1;makeData();draw();stat.textContent='180 new random points. Press Run to cluster them.'};
+makeData();size();addEventListener('resize',size);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
 new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-document.fonts&&document.fonts.ready.then(draw);
 
 /* ---------- cleaning pipeline ---------- */
 const RAW=[
